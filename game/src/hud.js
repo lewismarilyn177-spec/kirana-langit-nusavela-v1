@@ -1,4 +1,4 @@
-// HUD overlay and lit cockpit instruments: canvas gauges for altitude, speed, heading, plus mission bars.
+// HUD overlay and lit cockpit instruments: styled canvas gauges for altitude, speed, heading, plus mission bars.
 import { PLANE } from './config.js';
 
 export class Hud {
@@ -40,22 +40,38 @@ export class Hud {
     this.style = document.createElement('style');
     this.style.textContent = `
       #hud { position: fixed; inset: 0; pointer-events: none; font-family: 'Courier New', monospace; color: #d9f6ff; }
-      .gauges { position: absolute; left: 18px; bottom: 16px; display: flex; gap: 8px; }
-      #flightbars { position: absolute; right: 20px; bottom: 20px; width: 190px; }
+      .gauges { position: absolute; left: 16px; bottom: 14px; display: flex; gap: 6px;
+        background: linear-gradient(180deg, rgba(8, 22, 38, 0.55), rgba(8, 22, 38, 0.75));
+        border: 1px solid rgba(120, 190, 220, 0.35); border-radius: 14px; padding: 10px 12px 6px;
+        box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 226, 170, 0.18); }
+      .gauges canvas { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5)); }
+      #flightbars { position: absolute; right: 20px; bottom: 24px; width: 190px;
+        background: rgba(8, 22, 38, 0.55); border: 1px solid rgba(120, 190, 220, 0.35);
+        border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45); }
       .bar { display: flex; align-items: center; margin-top: 6px; font-size: 12px; }
-      .bar span { width: 44px; color: #ffd23f; }
-      .track { flex: 1; height: 10px; background: rgba(6, 20, 34, 0.7); border: 1px solid #3fb0d8; }
-      .track i { display: block; height: 100%; background: #ffd23f; }
-      #bar-fuel { background: #4dff9d; } #bar-hull { background: #ff5f3c; }
-      #readouts { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 18px; }
-      #readouts b { background: rgba(4, 16, 30, 0.72); border: 1px solid #3fb0d8; color: #7dffe1;
-        padding: 6px 12px; font-size: 15px; text-shadow: 0 0 8px #27e0b8; }
+      .bar:first-child { margin-top: 0; }
+      .bar span { width: 44px; color: #ffd23f; letter-spacing: 1px; }
+      .track { flex: 1; height: 10px; background: rgba(6, 20, 34, 0.8); border: 1px solid #3fb0d8;
+        border-radius: 5px; overflow: hidden; }
+      .track i { display: block; height: 100%; background: linear-gradient(90deg, #ffb347, #ffd23f);
+        border-radius: 5px; transition: width 0.2s linear; }
+      #bar-fuel { background: linear-gradient(90deg, #23b86a, #4dff9d); }
+      #bar-hull { background: linear-gradient(90deg, #b33517, #ff5f3c); }
+      #readouts { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; }
+      #readouts b { background: linear-gradient(180deg, rgba(10, 26, 44, 0.8), rgba(6, 18, 32, 0.8));
+        border: 1px solid rgba(120, 190, 220, 0.4); border-radius: 8px; color: #7dffe1;
+        padding: 6px 14px; font-size: 15px; text-shadow: 0 0 8px #27e0b8; letter-spacing: 1px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 226, 170, 0.15); }
       #missionline { position: absolute; top: 66px; left: 50%; transform: translateX(-50%);
-        background: rgba(4, 16, 30, 0.6); padding: 5px 14px; color: #ffd23f; font-size: 13px; letter-spacing: 1px; }
-      #scoreline { position: absolute; top: 100px; left: 50%; transform: translateX(-50%); font-size: 13px; color: #d9f6ff; }
+        background: rgba(10, 26, 44, 0.62); border: 1px solid rgba(255, 210, 63, 0.35); border-radius: 7px;
+        padding: 5px 16px; color: #ffd23f; font-size: 13px; letter-spacing: 2px; }
+      #scoreline { position: absolute; top: 100px; left: 50%; transform: translateX(-50%); font-size: 13px;
+        color: #ffe3b8; letter-spacing: 1px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
       #banner { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); font-size: 30px;
-        color: #fff; text-shadow: 0 0 16px #ff9a3c; letter-spacing: 2px; }
-      #help { position: absolute; top: 12px; right: 16px; font-size: 11px; color: #9ec9dd; }`;
+        color: #fff; text-shadow: 0 0 16px #ff9a3c, 0 2px 6px rgba(0, 0, 0, 0.6); letter-spacing: 2px; }
+      #help { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #e8cfa8;
+        background: rgba(8, 22, 38, 0.5); border-radius: 7px; padding: 4px 10px;
+        border: 1px solid rgba(120, 190, 220, 0.25); }`;
     document.head.appendChild(this.style);
     this.fuelShown = PLANE.fuelMax;
   }
@@ -85,35 +101,67 @@ export class Hud {
     const ctx = canvas.getContext('2d');
     const c = canvas.width / 2;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = 'rgba(4, 18, 32, 0.78)';
-    ctx.strokeStyle = glow;
-    ctx.lineWidth = 3;
+    // Bezel: dark face, warm rim, inner shadow.
+    const face = ctx.createRadialGradient(c, c - 20, 10, c, c, 70);
+    face.addColorStop(0, 'rgba(26, 48, 70, 0.92)');
+    face.addColorStop(1, 'rgba(6, 16, 30, 0.92)');
+    ctx.fillStyle = face;
     ctx.beginPath();
     ctx.arc(c, c, 68, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 216, 150, 0.5)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(c, c, 66, 0, Math.PI * 2);
     ctx.stroke();
     const frac = Math.min(1, Math.max(0, (value - min) / (max - min)));
     const a0 = Math.PI * 0.75;
-    const a1 = a0 + Math.PI * 1.5 * frac;
+    const a1 = a0 + Math.PI * 1.5;
+    // Tick marks every 1/8 of the sweep.
+    ctx.strokeStyle = 'rgba(190, 225, 240, 0.55)';
+    ctx.lineWidth = 2;
+    for (let t = 0; t <= 8; t += 1) {
+      const ta = a0 + Math.PI * 1.5 * (t / 8);
+      const major = t % 4 === 0;
+      ctx.beginPath();
+      ctx.moveTo(c + Math.cos(ta) * (major ? 46 : 50), c + Math.sin(ta) * (major ? 46 : 50));
+      ctx.lineTo(c + Math.cos(ta) * 58, c + Math.sin(ta) * 58);
+      ctx.stroke();
+    }
+    // Value arc with glow.
     ctx.strokeStyle = glow;
     ctx.shadowColor = glow;
     ctx.shadowBlur = 12;
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.arc(c, c, 54, a0, a1);
+    ctx.arc(c, c, 54, a0, a0 + Math.PI * 1.5 * frac);
     ctx.stroke();
     ctx.shadowBlur = 0;
+    // Needle with counterweight and hub cap.
     const na = a0 + Math.PI * 1.5 * frac;
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(c, c);
+    ctx.moveTo(c - Math.cos(na) * 12, c - Math.sin(na) * 12);
     ctx.lineTo(c + Math.cos(na) * 46, c + Math.sin(na) * 46);
     ctx.stroke();
+    ctx.fillStyle = '#0c1520';
+    ctx.beginPath();
+    ctx.arc(c, c, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = glow;
+    ctx.lineWidth = 2;
+    ctx.stroke();
     ctx.fillStyle = glow;
-    ctx.font = '11px monospace';
+    ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(label, c, c + 30);
-    ctx.fillText(String(Math.round(value)), c, c - 18);
+    ctx.fillText(label, c, c + 32);
+    ctx.font = '13px monospace';
+    ctx.fillStyle = '#f4f9ff';
+    ctx.fillText(String(Math.round(value)), c, c - 20);
   }
 }
 

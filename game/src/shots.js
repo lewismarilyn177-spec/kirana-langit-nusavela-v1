@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 
 const SCENES = {
-  cover: { throttle: 0.72, settle: 6.2, pos: [820, 150, -60], heading: Math.PI * 0.78, camera: 'chase' },
+  // Cover faces straight into the low sun over the volcano chain, with a gentle patrol bank.
+  cover: { throttle: 0.72, settle: 6.2, pos: [1400, 170, -500], heading: Math.PI * 0.62, camera: 'chase', roll: 0.16 },
   ringrun: { throttle: 0.78, settle: 5.0, pos: [-640, 175, 320], heading: Math.PI * 1.35, camera: 'chase' },
   cockpit: { throttle: 0.7, settle: 4.6, pos: [-560, 165, 420], heading: Math.PI * 1.3, camera: 'cockpit' },
   landing: { throttle: 0.45, settle: 7.4, pos: [40, 66, 1500], heading: Math.PI, camera: 'chase' },
@@ -17,6 +18,7 @@ export class Autopilot {
     this.throttle = scene.throttle;
     this.settle = scene.settle;
     this.camera = scene.camera;
+    this.roll = scene.roll;
     this.ringTarget = name === 'ringrun' ? mission.rings[0].position : null;
     flight.pos.set(scene.pos[0], scene.pos[1], scene.pos[2]);
     flight.heading = scene.heading;
@@ -30,7 +32,7 @@ export class Autopilot {
   steer(clock, flight) {
     const pitch = clamp((flight.pos.y - this.cruiseY()) * 0.045, -0.4, 0.4);
     flight.pitch = pitch * 0.35;
-    flight.roll = 0;
+    flight.roll = this.roll !== undefined ? this.roll : 0;
     if (this.settle > 0) this.settle -= 1 / 60;
     flight.throttle = this.throttle;
   }

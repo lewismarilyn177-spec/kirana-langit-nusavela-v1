@@ -8,41 +8,90 @@ export function buildAircraft(scene) {
   const bodyMat = new THREE.MeshPhongMaterial({ color: 0xd94f2b, shininess: 70 });
   const trimMat = new THREE.MeshPhongMaterial({ color: 0xf6efe2, shininess: 60 });
   const darkMat = new THREE.MeshPhongMaterial({ color: 0x30343c });
+  const metalMat = new THREE.MeshPhongMaterial({ color: 0x9aa3ad, shininess: 90 });
 
   const fuselage = new THREE.Mesh(new THREE.CapsuleGeometry(1.7, 8.2, 6, 12), bodyMat);
   fuselage.rotation.x = Math.PI / 2;
   plane.add(fuselage);
+  const cowl = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.62, 1.5, 12), darkMat);
+  cowl.rotation.x = Math.PI / 2;
+  cowl.position.z = -6.6;
+  plane.add(cowl);
+  const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.5, 10), metalMat);
+  spinner.rotation.x = -Math.PI / 2;
+  spinner.position.z = -7.9;
+  plane.add(spinner);
   const nose = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.4, 12), trimMat);
   nose.rotation.x = Math.PI / 2;
   nose.position.z = -6.2;
   plane.add(nose);
-  const canopy = new THREE.Mesh(new THREE.SphereGeometry(1.35, 12, 10), new THREE.MeshPhongMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.85 }));
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(1.35, 12, 10), new THREE.MeshPhongMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.85, shininess: 120 }));
   canopy.scale.set(1, 0.85, 1.7);
   canopy.position.set(0, 1.15, -1.4);
   plane.add(canopy);
+  const canopyFrame = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.08, 6, 14), trimMat);
+  canopyFrame.position.set(0, 1.12, -0.2);
+  plane.add(canopyFrame);
   const wing = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.32, 2.5), trimMat);
   wing.position.set(0, 0.9, -0.6);
   plane.add(wing);
+  const wingStripe = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.34, 0.5), bodyMat);
+  wingStripe.position.set(0, 0.9, -1.5);
+  plane.add(wingStripe);
   for (const side of [-1, 1]) {
+    // Wing struts: a vertical post plus a diagonal brace down to the float.
     const strut = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.5, 0.3), darkMat);
     strut.position.set(side * 3.6, 0.15, -0.4);
     plane.add(strut);
+    const brace = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.4, 0.22), metalMat);
+    brace.position.set(side * 2.6, 0.1, 0.5);
+    brace.rotation.x = 0.72;
+    brace.rotation.z = side * -0.55;
+    plane.add(brace);
     const float = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.0, 6.2), bodyMat);
     float.position.set(side * 3.6, -1.5, 0.2);
     plane.add(float);
+    const floatNose = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.6, 8), bodyMat);
+    floatNose.rotation.x = -Math.PI / 2;
+    floatNose.position.set(side * 3.6, -1.5, -3.4);
+    plane.add(floatNose);
+    const floatStep = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.12, 1.2), darkMat);
+    floatStep.position.set(side * 3.6, -2.02, 1.6);
+    plane.add(floatStep);
+    const tipFloat = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 2.2, 4, 8), trimMat);
+    tipFloat.rotation.x = Math.PI / 2;
+    tipFloat.position.set(side * 6.9, -0.3, -0.4);
+    plane.add(tipFloat);
   }
   const tail = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.26, 1.5), trimMat);
   tail.position.set(0, 0.8, 5.4);
   plane.add(tail);
+  const elevator = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.16, 0.8), trimMat);
+  elevator.position.set(0, 0.8, 6.5);
+  plane.add(elevator);
   const fin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.4, 1.7), bodyMat);
   fin.position.set(0, 2.0, 5.4);
   plane.add(fin);
-  const prop = new THREE.Mesh(new THREE.BoxGeometry(0.22, 7.4, 0.5), darkMat);
+  const rudder = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.9, 0.9), trimMat);
+  rudder.position.set(0, 1.9, 6.7);
+  plane.add(rudder);
+  // Propeller: two blades that spin plus a translucent blur disc behind the spinner.
+  const prop = new THREE.Group();
+  const bladeMat = new THREE.MeshPhongMaterial({ color: 0x2a2e36, shininess: 40 });
+  for (const angle of [0, Math.PI / 2]) {
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.34, 7.4, 0.09), bladeMat);
+    blade.rotation.z = angle;
+    prop.add(blade);
+  }
+  const blur = new THREE.Mesh(
+    new THREE.CircleGeometry(3.9, 26),
+    new THREE.MeshBasicMaterial({ color: 0x4b4038, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }),
+  );
+  prop.add(blur);
   prop.position.set(0, 0, -8.0);
   plane.add(prop);
   scene.add(plane);
-  return { plane, prop, shellParts: [fuselage, canopy, nose, prop] };
-
+  return { plane, prop, shellParts: [fuselage, canopy, nose, blur] };
 }
 
 /** A lit dashboard panel that rides in front of the cockpit camera. */
