@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solaya Sky Wardens</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1626; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  #title { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 30%, rgba(20, 54, 127, 0.55), rgba(4, 10, 22, 0.9));
+    font-family: 'Courier New', monospace; color: #ffd23f; z-index: 5; }
+  #title h1 { font-size: 44px; letter-spacing: 6px; text-shadow: 0 0 24px #ff9a3c; margin: 0 0 10px; }
+  #title p { color: #d9f6ff; max-width: 620px; text-align: center; line-height: 1.5; }
+  #title .key { color: #7dffe1; }
+  #hidden { display: none; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="game" aria-label="Solaya Sky Wardens: fly a floatplane patrol over a volcanic archipelago"></canvas>
+<div id="title">
+  <h1>SOLAYA SKY WARDENS</h1>
+  <p>Pilot the wardens' orange floatplane on patrol around the Solaya volcanic chain.
+     Thread the harbor rings, sweep the distress beacons and set her down on the pier
+     runway and the floating pads — watch your fuel and keep the hull whole.</p>
+  <p><span class="key">SPACE</span> take off &nbsp;&bull;&nbsp; <span class="key">MOUSE</span> steer
+     &nbsp;&bull;&nbsp; <span class="key">SHIFT/CTRL</span> throttle &nbsp;&bull;&nbsp;
+     <span class="key">C</span> camera &nbsp;&bull;&nbsp; <span class="key">M</span> sound</p>
+</div>
+<script type="module" src="./src/main.js"></script>
+<script type="module">
+  // The title overlay lifts on first input; the ?shot scenes skip straight to flying.
+  const overlay = document.getElementById('title');
+  const showNow = () => { overlay.style.display = 'none'; };
+  if (new URLSearchParams(window.location.search).get('shot')) showNow();
+  else window.addEventListener('keydown', showNow, { once: true });
+</script>
+</body>
+</html>
